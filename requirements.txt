@@ -1,5 +1,2 @@
-google-genai
-edge-tts
-feedparser
-requests
-Pillow
+requests>=2.32,<3
+boto3>=1.35,<2
