@@ -1,7 +1,5 @@
 google-genai
-requests
 edge-tts
 feedparser
+requests
 Pillow
-numpy
-playwright

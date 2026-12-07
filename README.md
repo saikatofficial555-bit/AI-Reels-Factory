@@ -1,9 +1,4 @@
-# AI Reels Factory — Deep Hindi Voice
-
-Upload main.py, requirements.txt and .github/workflows/reels.yml to the root of your GitHub repository, replacing the old versions. Keep existing secrets GEMINI_API_KEY, IG_USER_ID and IG_ACCESS_TOKEN. No new voice API key is needed.
-
-Default voice: hi-IN-MadhurNeural, rate -5%, pitch -8Hz. FFmpeg applies gentle EQ, compression and loudness normalization. Optional repository variables VOICE, VOICE_RATE and VOICE_PITCH override defaults. Try -4Hz if the voice sounds too deep.
-
-Actions > AI Reels Factory > Run workflow: leave publish unchecked to preview. Download reel artifact after success. Set AUTO_PUBLISH=true only after checking the preview. Existing schedule is 12 PM and 7 PM IST. To stop automatic publishing set AUTO_PUBLISH=false.
-
-Edge TTS uses an unofficial online service, without a guaranteed free quota or availability. Check service terms for intended publishing use. Gemini script generation and GitHub Actions remain subject to quotas. Instagram requires a professional account, valid token and publishing permission. No live API or Instagram publishing test has been performed. Voice is synthetic, not a human recording. Existing visual and publishing code is retained.
+# AI Reels Factory V3 — ANIMA integration
+Experimental upgrade of V2. Uses upstream MIT-licensed ANIMA, fetched at runtime from https://github.com/rajendrakrdangi/anima. Review upstream before enabling scheduled publishing; main branch is not pinned. No upstream code is bundled.
+Replace main.py, requirements.txt and .github/workflows/reels.yml in existing repo. Keep GEMINI_API_KEY secret. Actions > AI Reels Factory > Run workflow, publish unchecked. Download artifact and inspect video. If failed, open python main.py log. Existing IG_USER_ID and IG_ACCESS_TOKEN are needed for posting via Instagram Login API; set AUTO_PUBLISH=true repository variable only after successful preview and manual publishing test. Scheduled runs at 12:00 and 19:00 IST. Free quotas and unofficial Edge TTS availability apply.
+Uses ANIMA documented motion schema, two recurring adult puppets, five scenes, Hindi narration, gestures and karaoke captions. Scene layout is template-based; no custom image generation or background music. Pitch setting is passed to ANIMA but upstream support is not verified. Trend hints from Google Trends India, not Instagram analytics. No guarantee of unique topics or viral reach. Full rendering and publishing untested; upstream could not be cloned in authoring environment. Python syntax and YAML checked only. Disable AUTO_PUBLISH while upgrading.
