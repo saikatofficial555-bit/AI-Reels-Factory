@@ -29,7 +29,7 @@ def wrapped(draw,text,f,maxw):
   else: line=trial
  return '\n'.join(lines+[line])
 def centered(d,text,y,f,fill,maxw=900):
- d.multiline_text((W/2,y),wrapped(d,text,f,maxw),font=f,fill=fill,anchor='mt',align='center',spacing=18)
+ d.multiline_text((W/2,y),wrapped(d,text,f,maxw),font=f,fill=fill,anchor='ma',align='center',spacing=18)
 def scene_image(s,i):
  im=Image.new('RGB',(W,H),'#101b32'); d=ImageDraw.Draw(im)
  for y in range(H):
