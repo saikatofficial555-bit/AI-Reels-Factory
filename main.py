@@ -27,7 +27,7 @@ def script():
  prompt=f"""You are a professional Indian Hindi comedy and documentary short-film writer and director.
  CATEGORY: {category}. Editorial brief: {brief}. Unique creative seed: {slot}, {day}.
  Invent three distinct premises privately and choose the most surprising, visually demonstrable and credible one. Avoid generic phone-speed, alarm-clock and motivational advice stories. Start in the middle of a specific incident with a surprising question or action, never greetings or 'kya aap jaante hain'. Follow one protagonist or central object throughout. Scenes 1-2 hook and stakes; 3-5 escalating incident with concrete details and natural dialogue; 6-8 reveal or visual demonstration; 9-10 earned twist, explanation or funny callback. No forced CTA, filler, repeated lines, fake statistics, fake quotes or sensational unsupported claims. If uncertain about a fact, choose a better established premise. Fictional examples and hypothetical scenarios must be clear from narration. No claim that facts have been independently verified.
- Write colloquial spoken Hindi in Roman Latin letters only, natural Hinglish where appropriate. Sound like an energetic Indian short-video storyteller talking to a friend, not a lecturer. Open with a concrete shock, funny contradiction or urgent dialogue in the first five words. Use short punchy clauses, conversational reactions, occasional rhetorical questions, suspenseful ellipses and exclamation marks only where natural. Alternate tension and relief. Include a believable comic exchange or witty observation when appropriate, but do not force comedy into serious topics. Avoid repetitive Bhai, Dosto, generic hooks and excessive shouting. End with a specific payoff or callback. Spell numbers as spoken Roman Hindi words. Do not insert stage directions or bracketed audio tags into text. Exactly 10 scenes, 80-110 spoken words total, each 5-13 words. Keep each line easy to speak and subtitle. Use punctuation for delivery. Every scene must advance the same story and have a meaningful visual 
+ Write colloquial spoken Hindi in Roman Latin letters only, natural Hinglish where appropriate. Sound like an energetic Indian short-video storyteller talking to a friend, not a lecturer. Open with a concrete shock, funny contradiction or urgent dialogue in the first five words. Use short punchy clauses, conversational reactions, occasional rhetorical questions, suspenseful ellipses and exclamation marks only where natural. Alternate tension and relief. Include a believable comic exchange or witty observation when appropriate, but do not force comedy into serious topics. Avoid repetitive Bhai, Dosto, generic hooks and excessive shouting. End with a specific payoff or callback. Spell numbers as spoken Roman Hindi words. Do not insert stage directions or bracketed audio tags into text. Exactly 10 scenes, 80-110 spoken words total, each 5-13 words. Keep each line easy to speak and subtitle. Use punctuation for delivery. Every scene must advance the same story and have a meaningful visual action, not a random background. Choose settings that make narrative sense; digital/detail shots can visualize ideas. Vary shots, props and actions. Popup is a punchy 1-3 word visual label, not a duplicate of narration.
  Return JSON object title, caption (Instagram caption), scenes array. Each scene: text (ASCII Roman Hindi exactly what narrator says), popup, setting (one of {SETTINGS}), action (walk, react, phone, point, think, celebrate), prop (phone, clock, money, bulb, battery, warning, check, message, laptop, bag), shot (wide, close, detail, duo), mood (happy, worried, surprised, angry), transition (wipe, zoom, glitch, cut)."""
  def generate(p):
   models=list(dict.fromkeys([model]+[m.strip() for m in os.getenv('GEMINI_FALLBACK_MODELS','gemini-2.5-flash,gemini-2.5-flash-lite').split(',') if m.strip()]))
@@ -94,3 +94,29 @@ def music():
  rng=random.Random(5)
  for name,seconds in [('music',8),('pop',.22),('whoosh',.32),('glitch',.19)]:
   with wave.open('public/'+name+'.wav','wb') as w:
+   w.setparams((1,2,22050,0,'NONE','not compressed')); data=bytearray()
+   for i in range(int(22050*seconds)):
+    t=i/22050; beat=t%0.5
+    if name=='music':v=.18*math.sin(2*math.pi*[130.81,164.81,196,164.81][int(t/.5)%4]*t)*math.exp(-beat*8)+.1*math.sin(2*math.pi*65*t)*math.exp(-beat*22)
+    elif name=='pop':v=.5*math.sin(2*math.pi*(750*t-900*t*t))*math.exp(-t*22)
+    elif name=='whoosh':v=.35*rng.uniform(-1,1)*math.sin(math.pi*t/seconds)**2
+    else:v=.25*math.sin(2*math.pi*(100+int(t*45)*90)*t)*math.exp(-t*8)
+    data.extend(struct.pack('<h',int(v*32767)))
+   w.writeframes(data)
+def publish(d):
+ # A public HTTPS video URL is required by Meta. Upload via configured S3-compatible storage.
+ import boto3
+ bucket=required('VIDEO_BUCKET'); endpoint=os.getenv('S3_ENDPOINT') or None; key=f'reels/{os.getenv("GITHUB_RUN_ID",str(int(time.time())))}.mp4'
+ client=boto3.client('s3',endpoint_url=endpoint);client.upload_file(str(OUT/'reel.mp4'),bucket,key,ExtraArgs={'ContentType':'video/mp4'});url=client.generate_presigned_url('get_object',Params={'Bucket':bucket,'Key':key},ExpiresIn=7200)
+ token=required('IG_ACCESS_TOKEN'); uid=required('IG_USER_ID'); version=required('IG_API_VERSION'); root=f'https://graph.facebook.com/{version}'; params={'access_token':token}
+ c=checked(requests.post(f'{root}/{uid}/media',data={**params,'media_type':'REELS','video_url':url,'caption':d['caption']},timeout=60)).json()['id']
+ for _ in range(40):
+  status=checked(requests.get(f'{root}/{c}',params={**params,'fields':'status_code'},timeout=30)).json()['status_code']
+  if status=='FINISHED':break
+  if status in ('ERROR','EXPIRED'):raise RuntimeError('Meta container '+status)
+  time.sleep(15)
+ else:raise RuntimeError('Meta processing timeout')
+ result=checked(requests.post(f'{root}/{uid}/media_publish',data={**params,'creation_id':c},timeout=60)).json();(OUT/'published.json').write_text(json.dumps(result))
+if __name__=='__main__':
+ d=script();(OUT/'script.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf-8');voice(d);music();(OUT/'props.json').write_text(json.dumps(d,ensure_ascii=False),encoding='utf-8');run('npx','remotion','render','src/index.jsx','Reel','output/reel.mp4','--props=output/props.json','--concurrency=2','--codec=h264');
+ if os.getenv('PUBLISH','false').lower()=='true':publish(d)
